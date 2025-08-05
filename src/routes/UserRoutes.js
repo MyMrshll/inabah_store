@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const UserController = require('../controllers/UserController')
+const verifyToken = require('../middlewares/verifyToken')
 
-router.post('/', (req, res) => {UserController.createUser(req, res)})
-router.post('/login', (req, res) => {UserController.createUser(req, res)})
+router.post('/', verifyToken, (req, res) => {UserController.createUser(req, res)})
+router.post('/login', (req, res) => {UserController.login(req, res)})
 module.exports = router

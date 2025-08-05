@@ -1,6 +1,7 @@
 const { PrismaClient } = require("../generated/prisma");
 const prisma = new PrismaClient();
 const Bcrypt = require("../utils/Bcrypt");
+const jwt = require('jsonwebtoken')
 
 class UserService extends Bcrypt {
   async findUserByEmail(email) {
@@ -31,20 +32,41 @@ class UserService extends Bcrypt {
 
   async login(email, password) {
     try {
-      const userFind = await prisma.user.findFirst({
-        where: {
-          email,
-        },
-      });
-
-      if(!userFind) {
-        return {user : "Not Found"}
+      if (!email || !password) {
+        return { success: false, message: "Email dan password wajib diisi" };
       }
 
-      const isPass = await super.comparePassword(password, userFind.password)
-      return isPass
+      const user = await prisma.user.findFirst({
+        where: { email },
+      });
 
-    } catch (error) {}
+      if (!user) {
+        return { success: false, message: "Email tidak terdaftar" };
+      }
+
+      const isMatch = await super.comparePassword(password, user.password); // atau super.comparePassword
+
+      if (!isMatch) {
+        return { success: false, message: "Email atau Password salah" };
+      }
+
+      const token = await jwt.sign(user, process.env.SECRET_KEY);
+
+      return {
+        success: true,
+        message: "Login berhasil",
+        token,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
+      };
+    } catch (error) {
+      console.error("Login Service Error:", error);
+      return { success: false, message: "Terjadi kesalahan server" };
+    }
   }
 }
 

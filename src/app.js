@@ -5,7 +5,7 @@ const bodyParser = require('body-parser');
 require('dotenv').config();
 const errorHandler = require('./middlewares/handleError')
 const morgam = require('morgan')
-
+const cookieParser = require('cookie-parser')
 const app = express();
 
 const rateLimit = require('express-rate-limit');
@@ -20,6 +20,7 @@ app.use(cors());
 app.use(helmet());
 app.use(express.json());
 app.use(morgam('combined'))
+app.use(cookieParser())
 // Routes
 const routes = require('./routes');
 app.use('/api', routes);
