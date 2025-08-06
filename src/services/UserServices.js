@@ -1,7 +1,7 @@
 const { PrismaClient } = require("../generated/prisma");
 const prisma = new PrismaClient();
 const Bcrypt = require("../utils/Bcrypt");
-const jwt = require('jsonwebtoken')
+const jwt = require("jsonwebtoken");
 
 class UserService extends Bcrypt {
   async findUserByEmail(email) {
@@ -67,6 +67,44 @@ class UserService extends Bcrypt {
       console.error("Login Service Error:", error);
       return { success: false, message: "Terjadi kesalahan server" };
     }
+  }
+
+  async register(name, email, password, confirmPassword) {
+    // Cek field
+    if (!name || !email || !password || !confirmPassword) {
+      return { success: false, message: "Semua kolom harus terisi!" };
+    }
+
+    const isEmail = await prisma.user.findFirst({ where: { email } });
+
+    if (isEmail) {
+      return {
+        success: false,
+        message: "Email sudah terdaftar, silahkan login",
+      };
+    }
+
+    if (password !== confirmPassword) {
+      return {
+        success: false,
+        message: "Pastikan password benar!",
+      };
+    }
+
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password,
+      },
+    });
+
+    delete user.password
+    return {
+      success: true,
+      message: "Akun berhasil terdaftar",
+      user
+    };
   }
 }
 

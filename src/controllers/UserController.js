@@ -39,26 +39,53 @@ class UserController extends UserService {
   }
 
   async login(req, res) {
-    const { email, password } = req.body;
+    try {
+      const { email, password } = req.body;
 
-    const result = await super.login(email, password);
+      const result = await super.login(email, password);
 
-    if (!result.success) {
-      return res.status(400).json({ message: result.message });
+      if (!result.success) {
+        return res.status(400).json({ message: result.message });
+      }
+
+      // Simpan token ke cookie
+      res.cookie("token", result.token, {
+        httpOnly: true,
+        secure: false, // true jika di HTTPS
+        sameSite: "strict",
+        maxAge: 24 * 60 * 60 * 1000, // 1 hari
+      });
+
+      res.status(200).json({
+        message: result.message,
+        user: result.user,
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Internal Server Error" });
     }
+  }
 
-    // Simpan token ke cookie
-    res.cookie("token", result.token, {
-      httpOnly: true,
-      secure: false, // true jika di HTTPS
-      sameSite: "strict",
-      maxAge: 24 * 60 * 60 * 1000, // 1 hari
-    });
-
-    res.json({
-      message: result.message,
-      user: result.user,
-    });
+  async register(req, res) {
+    try {
+      const { name, email, password, confirmPassword } = req.body;
+      const result = await super.register(
+        name,
+        email,
+        password,
+        confirmPassword
+      );
+      if (!result.success) {
+        return res.status(400).json({ message: result.message });
+      }
+      res.status(200).json({
+        message: result.message,
+        user: result.user,
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Internal Server Error" });
+    }
   }
 }
 
